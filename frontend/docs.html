@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoHole Documentation</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+    }
+
+    .sidebar {
+        width: 260px;
+        height: 100vh;
+        position: fixed;
+        left: 0;
+        top: 0;
+        background: #1f2937;
+        color: white;
+        overflow-y: auto;
+        padding-bottom: 40px;
+    }
+
+    .sidebar h2 {
+        padding: 20px;
+        margin: 0;
+        font-size: 20px;
+        background: #111827;
+        border-bottom: 1px solid #374151;
+    }
+
+    .sidebar ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .sidebar ul li {
+        border-bottom: 1px solid #2f3b4a;
+    }
+
+    .sidebar ul li a {
+        display: block;
+        padding: 14px 20px;
+        text-decoration: none;
+        color: white;
+        font-size: 15px;
+    }
+
+    .sidebar ul li a:hover {
+        background: #374151;
+    }
+
+    .content {
+        margin-left: 260px;
+        padding: 40px;
+        max-width: 900px;
+    }
+
+    h1, h2, h3 {
+        color: #111;
+    }
+
+    pre {
+        background: #e5e7eb;
+        padding: 12px;
+        border-radius: 6px;
+        overflow-x: auto;
+    }
+
+    code {
+        font-family: monospace;
+        font-size: 14px;
+    }
+
+    .section {
+        padding-bottom: 40px;
+        border-bottom: 1px solid #ccc;
+        margin-bottom: 40px;
+    }
+
+    .os-box {
+        background: #fff;
+        padding: 18px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #ddd;
+    }
+</style>
+
+<script>
+function scrollToSection(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+}
+</script>
+
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>GoHole Docs</h2>
+    <ul>
+        <li><a href="#" onclick="scrollToSection('intro')">Introduction</a></li>
+        <li><a href="#" onclick="scrollToSection('installation')">Installation</a></li>
+        <li><a href="#" onclick="scrollToSection('server-config')">Server Configuration</a></li>
+        <li><a href="#" onclick="scrollToSection('clients')">Client Configuration</a></li>
+        <li><a href="#" onclick="scrollToSection('browser')">Browser DNS</a></li>
+        <li><a href="#" onclick="scrollToSection('router')">Router / DHCP</a></li>
+        <li><a href="#" onclick="scrollToSection('blocklists')">Blocklists</a></li>
+        <li><a href="#" onclick="scrollToSection('api')">API Reference</a></li>
+        <li><a href="#" onclick="scrollToSection('faq')">FAQ</a></li>
+    </ul>
+</div>
+
+<div class="content">
+
+    <!-- INTRO -->
+    <div class="section" id="intro">
+        <h1>Welcome to GoHole</h1>
+        <p>
+            GoHole is a lightweight DNS filtering server designed for small networks,
+            home environments, labs, and SMB installations.  
+            It supports:
+        </p>
+        <ul>
+            <li>Custom Blocklists</li>
+            <li>Whitelist Handling</li>
+            <li>DNS-over-TLS</li>
+            <li>DNS-over-HTTPS (via Proxy Mode)</li>
+            <li>Live Query Monitoring</li>
+            <li>Central Dashboard</li>
+            <li>API Access</li>
+        </ul>
+    </div>
+
+    <!-- INSTALLATION -->
+    <div class="section" id="installation">
+        <h2>Installation</h2>
+        <p>GoHole requires:</p>
+        <ul>
+            <li>Linux, macOS oder Windows</li>
+            <li>Freie Ports: <b>53</b> (TCP/UDP), <b>853</b> (TLS), Web-UI Port</li>
+            <li>Optional: Zertifikate für DNS-over-TLS</li>
+        </ul>
+
+        <h3>Starten</h3>
+        <pre><code>./gohole serve
+./gohole serve --config config.json</code></pre>
+    </div>
+
+    <!-- SERVER CONFIG -->
+    <div class="section" id="server-config">
+        <h2>Server Configuration</h2>
+
+        <h3>Upstream DNS</h3>
+        <p>Beispiele:</p>
+        <pre><code>1.1.1.1:53
+8.8.8.8:53
+9.9.9.9:53</code></pre>
+
+        <h3>DNS Listen Address</h3>
+        <pre><code>0.0.0.0:53</code></pre>
+
+        <h3>DNS-over-TLS</h3>
+        <pre><code>0.0.0.0:853
+cert.pem
+key.pem</code></pre>
+
+        <h3>Cache</h3>
+        <pre><code>cache_ttl_seconds: 600</code></pre>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="section" id="clients">
+        <h2>Client Configuration (Windows, macOS, Linux, iOS, Android)</h2>
+
+        <div class="os-box">
+            <h3>Windows 10/11</h3>
+            <ol>
+                <li>Systemsteuerung → Netzwerk und Internet</li>
+                <li>Adapteroptionen ändern</li>
+                <li>Rechtsklick → Eigenschaften</li>
+                <li>„Internetprotokoll IPv4“</li>
+                <li>
+                    DNS-Server:
+                    <pre><code>Primary:  IP_des_GoHole_Servers
+Secondary: (leer)</code></pre>
+                </li>
+            </ol>
+
+            <h4>PowerShell</h4>
+            <pre><code>Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses "192.168.1.5"</code></pre>
+        </div>
+
+        <div class="os-box">
+            <h3>macOS</h3>
+            <ol>
+                <li>Systemeinstellungen → Netzwerk</li>
+                <li>Adapter auswählen</li>
+                <li>DNS → Plus → GoHole IP eintragen</li>
+            </ol>
+        </div>
+
+        <div class="os-box">
+            <h3>Linux (Ubuntu / Debian)</h3>
+            <pre><code>sudo nano /etc/systemd/resolved.conf
+DNS=192.168.1.5
+FallbackDNS=
+sudo systemctl restart systemd-resolved</code></pre>
+        </div>
+
+        <div class="os-box">
+            <h3>iOS</h3>
+            <ol>
+                <li>WLAN → „i“ → DNS konfigurieren</li>
+                <li>Manuell → GoHole IP</li>
+            </ol>
+        </div>
+
+        <div class="os-box">
+            <h3>Android</h3>
+            <p>Private DNS Mode:</p>
+            <pre><code>dns.example.com (wenn DoT aktiviert)</code></pre>
+        </div>
+    </div>
+
+    <!-- BROWSER -->
+    <div class="section" id="browser">
+        <h2>DNS-over-HTTPS (Browser)</h2>
+
+        <h3>Microsoft Edge</h3>
+        <ol>
+            <li>Einstellungen → Datenschutz</li>
+            <li>Sichere DNS</li>
+            <li>„Benutzerdefiniert“ → URL eintragen</li>
+        </ol>
+
+        <h3>Chrome</h3>
+        <pre><code>chrome://settings/security</code></pre>
+
+        <h3>Firefox</h3>
+        <ol>
+            <li>Einstellungen → Netzwerk</li>
+            <li>DNS over HTTPS aktivieren</li>
+            <li>Benutzerdefinierter Provider</li>
+        </ol>
+    </div>
+
+    <!-- ROUTER -->
+    <div class="section" id="router">
+        <h2>Router Configuration (DHCP)</h2>
+        <p>Wichtig: GoHole muss als <b>einziger DNS</b> im Netzwerk verteilt werden.</p>
+
+        <h3>DHCP Option 6</h3>
+        <pre><code>DHCP Option 6: IP_des_GoHole_Servers</code></pre>
+
+        <h3>Beispiele:</h3>
+
+        <h4>FritzBox</h4>
+        <p>FritzBox erlaubt kein Custom DNS für Clients → Lösung: GoHole lokal als DHCP-Server.</p>
+
+        <h4>UniFi</h4>
+        <pre><code>Settings → Networks → DHCP → DNS Server: GoHole IP</code></pre>
+
+        <h4>OPNsense / pfSense</h4>
+        <pre><code>Services → DHCP → DNS Server: GoHole</code></pre>
+    </div>
+
+    <!-- BLOCKLIST -->
+    <div class="section" id="blocklists">
+        <h2>Blocklists and Whitelists</h2>
+
+        <h3>Custom Domain Blocking</h3>
+        <pre><code>example.com
+ads.example.net
+track.example.org</code></pre>
+
+        <h3>Source Lists</h3>
+        <p>Unterstützt werden:</p>
+        <ul>
+            <li>Hosts-Dateien</li>
+            <li>Plain Domain Lists</li>
+        </ul>
+
+        <h3>Whitelist</h3>
+        <p>Whitelist übersteuert alle Blockregeln.</p>
+    </div>
+
+    <!-- API -->
+    <div class="section" id="api">
+        <h2>API Reference</h2>
+
+        <h3>Get Blocklist Domains</h3>
+        <pre><code>GET /api/admin/blocklist/domains</code></pre>
+
+        <h3>Add Custom Domain</h3>
+        <pre><code>POST /api/admin/blocklist/custom-domains
+{
+    "domain": "example.com"
+}</code></pre>
+
+        <h3>Check Domain</h3>
+        <pre><code>POST /api/admin/blocklist/check-access/domain.com</code></pre>
+    </div>
+
+    <!-- FAQ -->
+    <div class="section" id="faq">
+        <h2>FAQ</h2>
+
+        <h3>Warum funktionieren manche Webseiten nicht?</h3>
+        <p>Domain in der Blocklist. Logs prüfen → ggf. Whitelist verwenden.</p>
+
+        <h3>Kann ich mehrere DNS Server eintragen?</h3>
+        <p>Clients sollten <b>nur GoHole</b> als DNS nutzen.</p>
+
+        <h3>Wie aktiviere ich DNS-over-HTTPS?</h3>
+        <p>Über Browser oder Proxy-Setup.</p>
+    </div>
+
+</div>
+
+</body>
+</html>

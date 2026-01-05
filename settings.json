@@ -1,0 +1,26 @@
+{
+    "dns": {
+        "upstream_servers": [
+            "1.1.1.1:53",
+            "8.8.8.8:53",
+            "9.9.9.9:53"
+        ],
+        "listen_addr": "0.0.0.0:53",
+        "tls_listen_addr": "0.0.0.0:853",
+        "tls_cert_pem_file": "C:\\Users\\pasca\\Downloads\\localhost+2.pem",
+        "tls_cert_key_file": "C:\\Users\\pasca\\Downloads\\localhost+2-key.pem",
+        "cache_ttl_seconds": 600
+    },
+    "web": {
+        "listen_addr": "0.0.0.0:8080",
+        "cert_pem_file": "C:\\Users\\pasca\\Downloads\\localhost+2.pem",
+        "cert_key_file": "C:\\Users\\pasca\\Downloads\\localhost+2-key.pem"
+    },
+    "database": {
+        "file": "gohole.db"
+    },
+    "default_blocklist_sources": [
+        "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+    ],
+    "blocklist_worker_interval": 60
+}

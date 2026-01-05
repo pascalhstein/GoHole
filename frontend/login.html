@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GoHole Admin - Login</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  .login-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: var(--bg-color);
+    padding: 1rem;
+  }
+  
+  .login-container {
+    width: 100%;
+    max-width: 400px;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--border);
+  }
+  
+  .login-header {
+    background: var(--primary);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  
+  .login-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  
+  .login-logo i {
+    font-size: 2rem;
+    color: var(--accent);
+  }
+  
+  .login-header h1 {
+    font-size: 1.5rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+  }
+  
+  .login-subtitle {
+    color: #95a5a6;
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+  
+  .login-body {
+    padding: 2rem;
+  }
+  
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .form-label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--primary);
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+  
+  .form-label i {
+    color: var(--gray);
+    width: 16px;
+  }
+  
+  .form-input {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    background: #fdfdfd;
+  }
+  
+  .form-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+  }
+  
+  .login-btn {
+    margin-top: 0.5rem;
+    padding: 0.8rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.8rem;
+    transition: all 0.2s;
+  }
+  
+  .login-btn:hover:not(:disabled) {
+    background: #2980b9;
+  }
+  
+  .login-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  
+  .login-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid #eee;
+    color: var(--gray);
+    font-size: 0.8rem;
+  }
+  
+  /* Loading Animation */
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 0.8s linear infinite;
+  }
+  
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  
+  /* Error Message */
+  .error-message {
+    background: #fde8e8;
+    border: 1px solid #f7b7b7;
+    color: #c53030;
+    padding: 0.8rem 1rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    display: none;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+  }
+  
+  .error-message.show {
+    display: flex;
+  }
+  
+  .error-message i {
+    font-size: 1rem;
+  }
+  
+  /* System Info */
+  .system-info-login {
+    margin-top: 1.2rem;
+    padding: 0.8rem;
+    background: #f8f9fa;
+    border-radius: 4px;
+    border-left: 3px solid var(--accent);
+    font-size: 0.8rem;
+    color: #666;
+  }
+  
+  .system-info-login div {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.4rem;
+    font-weight: 500;
+  }
+  
+  /* Responsive */
+  @media (max-width: 480px) {
+    .login-container {
+      max-width: 100%;
+    }
+    
+    .login-body {
+      padding: 1.5rem;
+    }
+    
+    .login-header {
+      padding: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="login-wrapper">
+  <div class="login-container">
+    <div class="login-header">
+      <div class="login-logo">
+        <i class="fas fa-shield-alt"></i>
+      </div>
+      <h1>GoHole Admin</h1>
+      <p class="login-subtitle">DNS Filtering Management</p>
+    </div>
+    
+    <div class="login-body">
+      <div class="error-message" id="errorMessage">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="errorText">Invalid credentials. Please try again.</span>
+      </div>
+      
+      <form class="login-form" id="loginForm">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-user"></i>
+            <span>Username</span>
+          </label>
+          <input type="text" class="form-input" id="username" placeholder="Enter username" required autofocus>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-lock"></i>
+            <span>Password</span>
+          </label>
+          <input type="password" class="form-input" id="password" placeholder="Enter password" required>
+        </div>
+        
+        <button type="submit" class="login-btn" id="loginBtn">
+          <span id="btnText">Login</span>
+          <div class="loading-spinner" id="loadingSpinner" style="display: none;"></div>
+        </button>
+      </form>
+      
+      <div class="login-footer">
+        <p>GoHole DNS Filter • v1.0</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const loginForm = document.getElementById('loginForm');
+  const usernameInput = document.getElementById('username');
+  const passwordInput = document.getElementById('password');
+  const loginBtn = document.getElementById('loginBtn');
+  const btnText = document.getElementById('btnText');
+  const loadingSpinner = document.getElementById('loadingSpinner');
+  const errorMessage = document.getElementById('errorMessage');
+  const errorText = document.getElementById('errorText');
+
+  // Already logged in?
+  if (localStorage.getItem('gohole_session')) {
+    window.location.href = 'dashboard.html';
+  }
+
+  loginForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value.trim();
+
+    if (!username || !password) {
+      showError('Please enter both username and password');
+      return;
+    }
+
+    loginBtn.disabled = true;
+    btnText.textContent = 'Authenticating...';
+    loadingSpinner.style.display = 'inline-block';
+
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        showError(errData.error || 'Invalid username or password');
+        resetLoginButton();
+        return;
+      }
+
+      const data = await res.json();
+      if (data.session) {
+        localStorage.setItem('gohole_session', data.session);
+        localStorage.setItem('gohole_user', username);
+
+        btnText.textContent = 'Login Successful!';
+        loadingSpinner.style.display = 'none';
+        await new Promise(resolve => setTimeout(resolve, 300));
+        window.location.href = 'dashboard.html';
+      } else {
+        showError('Invalid username or password');
+        resetLoginButton();
+      }
+    } catch (err) {
+      console.error('Login error:', err);
+      showError('Connection error. Please try again.');
+      resetLoginButton();
+    }
+  });
+
+  function showError(message) {
+    errorText.textContent = message;
+    errorMessage.classList.add('show');
+    setTimeout(() => errorMessage.classList.remove('show'), 5000);
+  }
+
+  function resetLoginButton() {
+    loginBtn.disabled = false;
+    btnText.textContent = 'Login';
+    loadingSpinner.style.display = 'none';
+    passwordInput.value = '';
+    passwordInput.focus();
+  }
+
+  usernameInput.addEventListener('input', () => errorMessage.classList.remove('show'));
+  passwordInput.addEventListener('input', () => errorMessage.classList.remove('show'));
+});
+</script>
+</body>
+</html>

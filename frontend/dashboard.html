@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GoHole Admin</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="wrapper">
+<header class="admin-header">
+  <div class="header-content">
+    <h1><i class="fas fa-shield-alt"></i> GoHole Admin</h1>
+    <button class="btn btn-secondary" onclick="reloadBlocklist()">
+      <i class="fas fa-sync-alt"></i> Reload Blocklist
+    </button>
+  </div>
+  <p class="subtitle">DNS Filtering Management Panel</p>
+</header>
+
+<div class="main-container">
+  <nav class="side-nav">
+    <div class="nav-section">
+      <h3><i class="fas fa-cog"></i> Management</h3>
+      <button class="nav-btn active" data-tab="dashboard">
+        <i class="fas fa-chart-line"></i> Dashboard
+      </button>
+      <button class="nav-btn" data-tab="blocklist">
+        <i class="fas fa-ban"></i> Blocklist
+      </button>
+      <button class="nav-btn" data-tab="domains">
+        <i class="fas fa-globe"></i> Custom Domains
+      </button>
+      <button class="nav-btn" data-tab="sources">
+        <i class="fas fa-list-alt"></i> Sources
+      </button>
+      <button class="nav-btn" data-tab="whitelist">
+        <i class="fas fa-book"></i> Whitelist
+      </button>
+      <button class="nav-btn" data-tab="reports">
+        <i class="fas fa-history"></i> History
+      </button>
+      <button class="nav-btn" data-tab="users">
+        <i class="fas fa-users"></i> Users
+        <span class="nav-badge" id="user-count">0</span>
+      </button>
+      <button class="nav-btn" data-tab="settings">
+        <i class="fas fa-cog"></i> Settings
+      </button>
+      <button class="nav-btn" data-tab="systemLogs">
+        <i class="fas fa-database"></i> System Events
+      </button>
+      <button class="nav-btn" id="logoutBtn">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+    <div class="nav-section">
+      <h3><i class="fas fa-external-link-alt"></i> Tools</h3>
+      <button class="nav-btn" data-tab="checkAccess">
+        <i class="fas fa-search"></i> Check Access
+      </button>
+      <button class="nav-btn" data-tab="docs">
+        <i class="fas fa-book"></i> Documentation
+      </button>
+    </div>
+    <div class="nav-footer">
+      <div class="system-info">
+        <i class="fas fa-server"></i>
+        <span>GoHole v1.0</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="content-area">
+    <!-- Alert Container -->
+    <div id="alert-container"></div>
+
+    <!-- Dashboard Section -->
+    <section id="dashboard" class="content-section active">
+        <div class="section-header">
+            <h2><i class="fas fa-tachometer-alt"></i> Dashboard</h2>
+            <p class="section-info">Real-time overview of your DNS activity and system status</p>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-box">
+                <h3>Most Blocked Domains</h3>
+                <canvas id="mostBlockedChart"></canvas>
+            </div>
+            <div class="chart-box">
+                <h3>Blocked vs Allowed</h3>
+                <canvas id="blockedAllowedChart"></canvas>
+            </div>
+            <div class="chart-box">
+                <h3>Top Clients</h3>
+                <canvas id="topClients"></canvas>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-box">
+                <h3>Live DNS Queries</h3>
+                <div id="liveReportsBox" class="live-reports-box"></div>
+            </div>
+            <div class="chart-box">
+                <h3>System Status</h3>
+                <div class="system-status-grid">
+                    <div class="system-metric">
+                        <h5>CPU Usage</h5>
+                        <p><span id="sys-cpu">--</span>%</p>
+                    </div>
+                    <div class="system-metric">
+                        <h5>Memory</h5>
+                        <p><span id="sys-ram">--</span></p>
+                    </div>
+                    <div class="system-metric">
+                        <h5>Go Heap</h5>
+                        <p><span id="sys-goheap">--</span></p>
+                    </div>
+                    <div class="system-metric">
+                        <h5>Uptime</h5>
+                        <p><span id="sys-uptime">--</span></p>
+                    </div>
+                     <div class="system-metric">
+                        <h5>Database Size</h5>
+                        <p><span id="db-path">--</span></p>
+                    </div>
+                    <div class="system-metric">
+                        <h5>Database Size</h5>
+                        <p><span id="db-size">--</span></p>
+                    </div>
+                    <div class="system-metric">
+                        <h5>Last Write</h5>
+                        <p><span id="db-lastWrite">--</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <h3>Total Domains in Storage</h3>
+            <p id="totalDomainsCount" class="text-center" style="font-size: 2rem; font-weight: bold; color: var(--accent);">Loading...</p>
+        </div>
+    </section>
+
+    <!-- Blocklist Section -->
+    <section id="blocklist" class="content-section">
+      <div class="section-header">
+        <h2><i class="fas fa-ban"></i> Blocklist Domains</h2>
+        <p class="section-info">All domains currently blocked by the system</p>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="domainSearch" placeholder="Search domains..." oninput="filterDomains()">
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Status</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="domainsTable">
+            <!-- Filled by JavaScript -->
+            <tr><td colspan="3" class="text-center">Loading domains...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="pagination">
+        <div class="pagination-buttons">
+            <button class="btn btn-secondary" onclick="loadPreviousDomainPage()">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button class="btn btn-secondary" onclick="loadNextDomainPage()">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="pagination-info">
+            <span id="domain-page-info">Showing 0–0</span>
+            <span id="domain-count" class="text-muted ml-2"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Custom Domains Section -->
+    <section id="domains" class="content-section">
+      <div class="section-header">
+        <h2><i class="fas fa-globe"></i> Custom Domains</h2>
+        <p class="section-info">Manage custom domains to block. All subdomains are automatically blocked.</p>
+      </div>
+     
+      <div class="add-form">
+        <div class="input-group">
+          <input id="newDomain" type="text" placeholder="example.com" />
+          <button class="btn btn-primary" onclick="addDomain()">
+            <i class="fas fa-plus"></i> Add Domain
+          </button>
+        </div>
+        <p class="form-hint">Enter domain without http:// or www.</p>
+      </div>
+      
+      <div class="search-box">
+        <input type="text" id="customDomainSearch" placeholder="Search custom domains..." oninput="filterCustomDomains()">
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="customDomainsTable">
+            <!-- Filled by JavaScript -->
+            <tr><td colspan="3" class="text-center">Loading custom domains...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="pagination">
+        <div class="pagination-buttons">
+            <button class="btn btn-secondary" onclick="loadPreviousCustomDomainPage()">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button class="btn btn-secondary" onclick="loadNextCustomDomainPage()">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="pagination-info">
+            <span id="customdomain-page-info">Showing 0–0</span>
+            <span id="customdomain-count" class="text-muted ml-2"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources Section -->
+    <section id="sources" class="content-section">
+      <div class="section-header">
+        <h2><i class="fas fa-database"></i> Blocklist Sources</h2>
+        <p class="section-info">Manage external blocklist sources. URLs should point to plain text lists.</p>
+      </div>
+      
+      <div class="add-form">
+        <div class="input-group">
+          <input id="newSource" type="text" placeholder="https://example.com/blocklist.txt" />
+          <button class="btn btn-primary" onclick="addSource()">
+            <i class="fas fa-plus"></i> Add Source
+          </button>
+        </div>
+        <p class="form-hint">Enter full URL to a blocklist file</p>
+      </div>
+      
+      <div class="search-box">
+        <input type="text" id="sourceSearch" placeholder="Search sources..." oninput="filterSources()">
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Source URL</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="sourcesTable">
+            <!-- Filled by JavaScript -->
+            <tr><td colspan="2" class="text-center">Loading sources...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="pagination">
+        <div class="pagination-buttons">
+            <button class="btn btn-secondary" onclick="loadPreviousSourcePage()">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button class="btn btn-secondary" onclick="loadNextSourcePage()">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="pagination-info">
+            <span id="source-page-info">Showing 0–0</span>
+            <span id="source-count" class="text-muted ml-2"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Whitelist Section -->
+    <section id="whitelist" class="content-section">
+      <div class="section-header">
+        <h2><i class="fas fa-book"></i> Whitelist</h2>
+        <p class="section-info">Manage domains that should always be allowed (overrides blocklist).</p>
+      </div>
+     
+      <div class="add-form">
+        <div class="input-group">
+          <input id="newWhitelistDomain" type="text" placeholder="example.com" />
+          <button class="btn btn-primary" onclick="addWhitelistDomain()">
+            <i class="fas fa-plus"></i> Add Domain
+          </button>
+        </div>
+        <p class="form-hint">Enter domain without http:// or www.</p>
+      </div>
+      
+      <div class="search-box">
+        <input type="text" id="whitelistDomainSearch" placeholder="Search whitelist domains..." oninput="filterWhitelistDomains()">
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="whitelistDomainsTable">
+            <!-- Filled by JavaScript -->
+            <tr><td colspan="3" class="text-center">Loading whitelist domains...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="pagination">
+        <div class="pagination-buttons">
+            <button class="btn btn-secondary" onclick="loadPreviousWhitelistDomainPage()">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button class="btn btn-secondary" onclick="loadNextWhitelistDomainPage()">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="pagination-info">
+            <span id="whitelistDomain-page-info">Showing 0–0</span>
+            <span id="whitelistDomain-count" class="text-muted ml-2"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Check Access Section -->
+    <section id="checkAccess" class="content-section">
+        <div class="section-header">
+            <h2><i class="fas fa-search"></i> Check Access</h2>
+            <p class="section-info">Check if a specific domain is allowed or blocked</p>
+        </div>
+        
+        <div class="add-form">
+            <div class="input-group">
+                <input id="domainCheck" type="text" placeholder="Enter domain (example.com)" />
+                <button class="btn btn-primary" onclick="checkDomainAccess()">
+                    <i class="fas fa-search"></i> Check
+                </button>
+            </div>
+            <div id="checkResult"></div>
+        </div>
+    </section>
+
+    <!-- Users Section -->
+    <section id="users" class="content-section">
+      <div class="section-header">
+        <h2><i class="fas fa-user-cog"></i> User Management</h2>
+        <p class="section-info">Manage admin users for the GoHole system.</p>
+      </div>
+      
+      <div class="add-form">
+        <div class="input-group">
+          <input id="newUsername" type="text" placeholder="Username" />
+          <input id="newPassword" type="password" placeholder="Password" />
+          <button class="btn btn-primary" onclick="addUser()">
+            <i class="fas fa-user-plus"></i> Add User
+          </button>
+        </div>
+        <p class="form-hint">Create new admin credentials</p>
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="usersTable">
+            <!-- Filled by JavaScript -->
+            <tr><td colspan="2" class="text-center">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Reports Section -->
+    <section id="reports" class="content-section">
+        <div class="section-header">
+            <h2><i class="fas fa-history"></i> DNS Query History</h2>
+            <p class="section-info">Shows all DNS queries and whether they were blocked. Filter by date/time range.</p>
+        </div>
+
+        <div class="add-form">
+            <div class="input-group">
+                <input id="reportStart" type="datetime-local" placeholder="Start time" />
+                <input id="reportEnd" type="datetime-local" placeholder="End time" />
+                <select id="reportFilter">
+                    <option value="">All</option>
+                    <option value="blocked">Blocked</option>
+                    <option value="allowed">Allowed</option>
+                </select>
+                <button class="btn btn-primary" onclick="loadReports()">
+                    <i class="fas fa-sync-alt"></i> Load Reports
+                </button>
+            </div>
+            <p class="form-hint">Choose date/time range for reports (default: today 00:00 - now)</p>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="reportSearch" placeholder="Search reports..." oninput="filterReports()">
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Domain</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Client IP</th>
+                        <th>Protocol</th>
+                    </tr>
+                </thead>
+                <tbody id="reportsTable">
+                    <!-- Filled by JavaScript -->
+                    <tr><td colspan="6" class="text-center">Select date range and click "Load Reports"</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="pagination">
+            <div class="pagination-buttons">
+                <button class="btn btn-secondary" onclick="loadPreviousHistoryPage()">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+                <button class="btn btn-secondary" onclick="loadNextHistoryPage()">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="pagination-info">
+                <span id="history-page-info">Showing 0–0</span>
+                <span id="history-count" class="text-muted ml-2"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Settings Section -->
+    <section id="settings" class="content-section">
+        <div class="section-header">
+            <h2><i class="fas fa-cogs"></i> Settings</h2>
+            <p class="section-info">Configure your DNS server and blocklist settings</p>
+        </div>
+
+        <!-- DNS Settings -->
+        <div class="settings-group">
+            <div class="settings-group-title">
+                <i class="fas fa-network-wired"></i>
+                DNS Configuration
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Upstream DNS Servers</label>
+                <div id="upstream-list" class="upstream-list"></div>
+                <button class="btn-add" onclick="addUpstreamServer()">
+                    <i class="fas fa-plus"></i> Add Server
+                </button>
+                <div class="help-text">Add multiple servers for failover support (format: IP:PORT)</div>
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Listen Address</label>
+                <input type="text" id="dns-listen" class="setting-input" placeholder="0.0.0.0:53">
+                <div class="help-text">Address and port for DNS server (UDP/TCP)</div>
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">TLS Listen Address</label>
+                <input type="text" id="dns-tls-listen" class="setting-input" placeholder="0.0.0.0:853">
+                <div class="help-text">Address and port for DNS-over-TLS</div>
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">TLS Certificate File</label>
+                <input type="text" id="tls-cert-pem" class="setting-input" placeholder="cert.pem">
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">TLS Key File</label>
+                <input type="text" id="tls-cert-key" class="setting-input" placeholder="key.pem">
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Cache TTL (seconds)</label>
+                <input type="number" id="dns-ttl" class="setting-input number-input" min="0" value="600">
+                <div class="help-text">How long to cache DNS responses</div>
+            </div>
+        </div>
+
+        <!-- Web Interface Settings -->
+        <div class="settings-group">
+            <div class="settings-group-title">
+                <i class="fas fa-globe"></i>
+                Web Interface
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Listen Address</label>
+                <input type="text" id="web-listen" class="setting-input" placeholder="0.0.0.0:8080">
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Certificate File</label>
+                <input type="text" id="web-cert-pem" class="setting-input" placeholder="cert.pem">
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Key File</label>
+                <input type="text" id="web-cert-key" class="setting-input" placeholder="key.pem">
+            </div>
+        </div>
+
+        <!-- Blocklist Settings -->
+        <div class="settings-group">
+            <div class="settings-group-title">
+                <i class="fas fa-shield-alt"></i>
+                Blocklist Configuration
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Default Blocklist Sources</label>
+                <div id="blocklist-urls" class="blocklist-urls"></div>
+                <button class="btn-add" onclick="addBlocklistUrl()">
+                    <i class="fas fa-plus"></i> Add Source
+                </button>
+                <div class="help-text">URLs to blocklist files (hosts format)</div>
+            </div>
+
+            <div class="setting-item">
+                <label class="setting-label">Worker Interval (minutes)</label>
+                <input type="number" id="blocklist-interval" class="setting-input number-input" min="1" value="60">
+                <div class="help-text">How often to refresh blocklists</div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn btn-secondary" onclick="loadSettings()">
+                <i class="fas fa-undo"></i> Reset
+            </button>
+            <button class="btn btn-primary" onclick="saveSettings()">
+                <i class="fas fa-save"></i> Save Settings
+            </button>
+        </div>
+    </section>
+
+    <!-- System Logs Section -->
+    <section id="systemLogs" class="content-section">
+        <div class="section-header">
+            <h2><i class="fas fa-database"></i> System Events</h2>
+            <p class="section-info">Shows all system logs that GoHole tracks</p>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Level</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody id="systemLogsTable">
+                    <!-- Filled by JavaScript -->
+                    <tr><td colspan="3" class="text-center">Loading system logs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="pagination">
+            <div class="pagination-buttons">
+                <button class="btn btn-secondary" onclick="loadPreviousSystemLogsPage()">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+                <button class="btn btn-secondary" onclick="loadNextSystemLogsPage()">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="pagination-info">
+                <span id="systemLogs-page-info">Showing 0–0</span>
+                <span id="systemLogs-count" class="text-muted ml-2"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Documentation Section -->
+<section id="docs" class="content-section">
+    <div class="section-header">
+        <h2><i class="fas fa-book"></i> Comprehensive Documentation</h2>
+        <p class="section-info">Complete guide to installing, configuring, and managing GoHole DNS filtering system</p>
+    </div>
+
+    <div class="docs-container">
+        <div class="docs-accordion">
+            <!-- Introduction -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-info-circle"></i> Introduction to GoHole</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>What is GoHole?</h3>
+                    <p>GoHole is an enterprise-grade DNS filtering and ad-blocking solution written in Go, designed for network-wide content filtering, privacy protection, and security enhancement. It operates at the DNS level, intercepting and filtering domain requests before they reach external DNS resolvers.</p>
+                    
+                    <h4>Key Features:</h4>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <i class="fas fa-shield-alt"></i>
+                            <strong>DNS-Level Filtering</strong>
+                            <p>Blocks unwanted content at the DNS layer before it reaches your network</p>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fas fa-list-alt"></i>
+                            <strong>Multiple Blocklist Sources</strong>
+                            <p>Supports multiple blocklist formats and automatic updates</p>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fas fa-user-friends"></i>
+                            <strong>Multi-User Management</strong>
+                            <p>Role-based access control for administrative tasks</p>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fas fa-chart-line"></i>
+                            <strong>Real-Time Analytics</strong>
+                            <p>Comprehensive dashboard with live query monitoring</p>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fas fa-cogs"></i>
+                            <strong>REST API</strong>
+                            <p>Full API access for automation and integration</p>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fas fa-lock"></i>
+                            <strong>DNS-over-TLS Support</strong>
+                            <p>Secure DNS queries with TLS encryption</p>
+                        </div>
+                    </div>
+                    
+                    <h4>Architecture Overview:</h4>
+                    <p>GoHole consists of three main components:</p>
+                    <ol>
+                        <li><strong>DNS Server</strong>: Handles DNS queries and applies filtering rules</li>
+                        <li><strong>Web Administration Interface</strong>: Provides visual management and monitoring</li>
+                        <li><strong>Blocklist Manager</strong>: Handles external blocklist sources and custom rules</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Installation -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-download"></i> Installation & Setup</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>System Requirements</h3>
+                    <ul>
+                        <li><strong>Operating System</strong>: Linux, macOS, Windows, or any platform with Go support</li>
+                        <li><strong>CPU</strong>: 1+ core (x86_64 or ARM architecture)</li>
+                        <li><strong>Memory</strong>: Minimum 512MB RAM (1GB recommended for larger networks)</li>
+                        <li><strong>Storage</strong>: 100MB free space for blocklists and database</li>
+                        <li><strong>Network</strong>: Dedicated IP address for DNS service</li>
+                    </ul>
+                    
+                    <h3>Installation Methods</h3>
+                    
+                    <h4>1. Binary Installation</h4>
+                    <pre><code class="bash"># Download latest release
+wget https://github.com/gohole/releases/latest/gohole-linux-amd64
+chmod +x gohole-linux-amd64
+sudo mv gohole-linux-amd64 /usr/local/bin/gohole
+
+# Create configuration directory
+sudo mkdir -p /etc/gohole
+sudo cp config.example.yaml /etc/gohole/config.yaml</code></pre>
+                    
+                    <h4>2. Docker Installation</h4>
+                    <pre><code class="bash"># Pull latest image
+docker pull gohole/gohole:latest
+
+# Run container
+docker run -d \
+  --name=gohole \
+  -p 53:53/udp \
+  -p 53:53/tcp \
+  -p 8080:8080 \
+  -v /path/to/config:/etc/gohole \
+  -v /path/to/data:/var/lib/gohole \
+  gohole/gohole:latest</code></pre>
+                    
+                    <h4>3. Building from Source</h4>
+                    <pre><code class="bash"># Clone repository
+git clone https://github.com/gohole/gohole.git
+cd gohole
+
+# Build binary
+go build -o gohole ./cmd/gohole
+
+# Install
+sudo install -m 755 gohole /usr/local/bin/</code></pre>
+                    
+                    <h3>Initial Configuration</h3>
+                    <p>After installation, access the web interface at <code>http://your-server:8080</code> and complete the initial setup:</p>
+                    <ol>
+                        <li>Create an administrator account</li>
+                        <li>Configure upstream DNS servers</li>
+                        <li>Add initial blocklist sources</li>
+                        <li>Set network interface bindings</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Domain Management -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-globe"></i> Domain Management</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Understanding Domain Blocking</h3>
+                    <p>GoHole blocks domains at three levels, with the following priority order:</p>
+                    <ol>
+                        <li><strong>Whitelist</strong>: Highest priority - always allowed</li>
+                        <li><strong>Custom Blocklist</strong>: Manually added domains to block</li>
+                        <li><strong>External Blocklists</strong>: Bulk domain blocking from curated lists</li>
+                    </ol>
+                    
+                    <h3>Adding Custom Domains</h3>
+                    <p>To block a specific domain manually:</p>
+                    <pre><code class="plaintext">1. Navigate to "Custom Domains" section
+2. Enter the domain (e.g., "example.com")
+3. Click "Add Domain"
+4. The domain is immediately blocked system-wide</code></pre>
+                    
+                    <h4>Important Rules:</h4>
+                    <ul>
+                        <li><strong>Wildcard Blocking</strong>: Blocking <code>example.com</code> automatically blocks all subdomains (e.g., <code>www.example.com</code>, <code>mail.example.com</code>)</li>
+                        <li><strong>No Protocol Prefixes</strong>: Enter only the domain name without <code>http://</code> or <code>https://</code></li>
+                        <li><strong>Case Insensitive</strong>: Domain matching is not case-sensitive</li>
+                        <li><strong>International Domains</strong>: Supports IDN (Internationalized Domain Names) in Punycode format</li>
+                    </ul>
+                    
+                    <h3>Domain Formats Supported</h3>
+                    <table class="docs-table">
+                        <thead>
+                            <tr>
+                                <th>Format</th>
+                                <th>Example</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Simple Domain</td>
+                                <td><code>example.com</code></td>
+                                <td>Blocks domain and all subdomains</td>
+                            </tr>
+                            <tr>
+                                <td>Exact Subdomain</td>
+                                <td><code>ads.example.com</code></td>
+                                <td>Blocks only specific subdomain</td>
+                            </tr>
+                            <tr>
+                                <td>Regex Pattern</td>
+                                <td><code>.*\.ads\.com$</code></td>
+                                <td>Advanced pattern matching (requires regex support)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>Using the Check Access Tool</h3>
+                    <p>The "Check Access" tool helps diagnose domain filtering:</p>
+                    <pre><code class="plaintext">1. Enter any domain in the Check Access field
+2. Click "Check"
+3. View detailed results including:
+   - Block/Allow status
+   - Which list triggered the decision
+   - Source of the blocklist entry
+   - Recommendations for whitelisting if needed</code></pre>
+                </div>
+            </div>
+
+            <!-- Blocklist Sources -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-database"></i> Blocklist Sources</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Understanding Blocklist Sources</h3>
+                    <p>GoHole supports multiple external blocklist formats to enhance filtering capabilities without manual domain entry.</p>
+                    
+                    <h4>Supported Formats:</h4>
+                    <ul>
+                        <li><strong>Hosts File Format</strong>: Standard hosts file format with IP and domain</li>
+                        <li><strong>Domain List Format</strong>: Simple list of domains (one per line)</li>
+                        <li><strong>AdBlock Plus Format</strong>: Supports AdBlock-style filter rules</li>
+                        <li><strong>Pi-hole Gravity Format</strong>: Compatible with Pi-hole blocklists</li>
+                    </ul>
+                    
+                    <h3>Adding Blocklist Sources</h3>
+                    <p>To add an external blocklist:</p>
+                    <pre><code class="plaintext">1. Navigate to "Sources" section
+2. Enter the full URL to the blocklist
+3. Click "Add Source"
+4. GoHole will automatically download and parse the list
+5. New domains appear in the main blocklist</code></pre>
+                    
+                    <h4>Popular Blocklist Sources:</h4>
+                    <table class="docs-table">
+                        <thead>
+                            <tr>
+                                <th>Purpose</th>
+                                <th>URL</th>
+                                <th>Size (approx)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>General Ads/Tracking</td>
+                                <td><code>https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts</code></td>
+                                <td>50,000+ domains</td>
+                            </tr>
+                            <tr>
+                                <td>Malware Protection</td>
+                                <td><code>https://mirror1.malwaredomains.com/files/justdomains</code></td>
+                                <td>10,000+ domains</td>
+                            </tr>
+                            <tr>
+                                <td>Social Media</td>
+                                <td><code>https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/social/hosts</code></td>
+                                <td>100+ domains</td>
+                            </tr>
+                            <tr>
+                                <td>Gambling Sites</td>
+                                <td><code>https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts</code></td>
+                                <td>5,000+ domains</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>Scheduling Updates</h3>
+                    <p>Configure automatic updates in Settings:</p>
+                    <pre><code class="yaml"># Configuration example
+blocklist_worker_interval: 60  # Update every 60 minutes
+retry_failed_sources: true     # Retry failed downloads
+cache_duration: 3600           # Cache lists for 1 hour</code></pre>
+                    
+                    <h3>Managing Source Priority</h3>
+                    <p>Sources are processed in the order they're listed. You can reorder sources to control which lists take precedence when there are conflicts.</p>
+                </div>
+            </div>
+
+            <!-- Whitelist Management -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-check-circle"></i> Whitelist Management</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Understanding Whitelist Priority</h3>
+                    <p>The whitelist is the highest priority in GoHole's filtering system. Any domain on the whitelist will be allowed regardless of blocklist entries.</p>
+                    
+                    <div class="priority-diagram">
+                        <div class="priority-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <strong>DNS Query Received</strong>
+                                <p>Client requests domain resolution</p>
+                            </div>
+                        </div>
+                        <div class="priority-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <strong>Check Whitelist</strong>
+                                <p>If domain exists in whitelist → ALLOW</p>
+                            </div>
+                        </div>
+                        <div class="priority-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <strong>Check Custom Blocklist</strong>
+                                <p>If domain in custom list → BLOCK</p>
+                            </div>
+                        </div>
+                        <div class="priority-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <strong>Check External Blocklists</strong>
+                                <p>If domain in any external list → BLOCK</p>
+                            </div>
+                        </div>
+                        <div class="priority-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <strong>Allow Query</strong>
+                                <p>If not in any list → ALLOW</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3>Common Whitelist Use Cases</h3>
+                    <ul>
+                        <li><strong>False Positives</strong>: When legitimate sites are blocked by external lists</li>
+                        <li><strong>Essential Services</strong>: Critical services that must never be blocked</li>
+                        <li><strong>Testing Purposes</strong>: Temporarily allow domains for testing</li>
+                        <li><strong>Internal Resources</strong>: Local network domains that shouldn't be filtered</li>
+                    </ul>
+                    
+                    <h3>Whitelist Best Practices</h3>
+                    <ol>
+                        <li><strong>Be Specific</strong>: Whitelist exact domains rather than wildcards</li>
+                        <li><strong>Document Reasons</strong>: Maintain documentation for why domains are whitelisted</li>
+                        <li><strong>Regular Review</strong>: Periodically audit whitelist entries</li>
+                        <li><strong>Use Groups</strong>: Consider grouping whitelist entries by purpose</li>
+                    </ol>
+                    
+                    <h3>Whitelist Import/Export</h3>
+                    <p>You can manage whitelist entries in bulk:</p>
+                    <pre><code class="bash"># Export current whitelist
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  http://localhost:8080/api/admin/whitelist/domains > whitelist.json
+
+# Import whitelist entries
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -X POST -d @whitelist.json \
+  http://localhost:8080/api/admin/whitelist/import</code></pre>
+                </div>
+            </div>
+
+            <!-- Network Configuration -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-network-wired"></i> Network Configuration</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Setting Up DNS Forwarding</h3>
+                    <p>Configure your network devices to use GoHole as their DNS server:</p>
+                    
+                    <h4>For Individual Devices:</h4>
+                    <ul>
+                        <li><strong>Windows</strong>: Network Settings → Change adapter options → TCP/IPv4 → Use custom DNS</li>
+                        <li><strong>macOS</strong>: System Preferences → Network → Advanced → DNS</li>
+                        <li><strong>Linux</strong>: Edit <code>/etc/resolv.conf</code> or use NetworkManager</li>
+                        <li><strong>iOS/Android</strong>: Wi-Fi settings → Configure DNS → Manual</li>
+                    </ul>
+                    
+                    <h4>For Entire Network (Router Level):</h4>
+                    <ol>
+                        <li>Access your router's administration interface</li>
+                        <li>Navigate to DHCP settings</li>
+                        <li>Set GoHole server IP as primary DNS</li>
+                        <li>Set a public DNS (e.g., 1.1.1.1) as secondary for redundancy</li>
+                        <li>Save and reboot the router</li>
+                    </ol>
+                    
+                    <h3>Firewall Configuration</h3>
+                    <p>Ensure proper firewall rules are in place:</p>
+                    <pre><code class="bash"># Allow DNS traffic (UDP/TCP port 53)
+sudo ufw allow 53/udp
+sudo ufw allow 53/tcp
+
+# Allow DNS-over-TLS (port 853)
+sudo ufw allow 853/tcp
+
+# Allow web interface access
+sudo ufw allow 8080/tcp</code></pre>
+                    
+                    <h3>Upstream DNS Configuration</h3>
+                    <p>GoHole forwards non-blocked queries to upstream DNS servers. Recommended configuration:</p>
+                    <pre><code class="yaml">dns:
+  upstream_servers:
+    - "1.1.1.1:53"      # Cloudflare DNS
+    - "8.8.8.8:53"      # Google DNS
+    - "9.9.9.9:53"      # Quad9 DNS
+  cache_ttl_seconds: 300  # Cache responses for 5 minutes
+  timeout_seconds: 5      # Query timeout</code></pre>
+                    
+                    <h3>DNS-over-TLS Setup</h3>
+                    <p>For encrypted DNS queries:</p>
+                    <pre><code class="yaml">dns:
+  tls_listen_addr: "0.0.0.0:853"
+  tls_cert_pem_file: "/etc/gohole/cert.pem"
+  tls_cert_key_file: "/etc/gohole/key.pem"
+  
+  # Clients that support DoT can connect to port 853
+  # Example using curl with DoT:
+  # curl --doh-url https://cloudflare-dns.com/dns-query https://example.com</code></pre>
+                    
+                    <h3>Load Balancing & High Availability</h3>
+                    <p>For production environments:</p>
+                    <ul>
+                        <li>Deploy multiple GoHole instances</li>
+                        <li>Use DNS round-robin or load balancer</li>
+                        <li>Configure shared database for synchronized rules</li>
+                        <li>Set up monitoring and alerting</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- API Reference -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-code"></i> API Reference</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Authentication</h3>
+                    <p>All API endpoints require authentication using either:</p>
+                    <ul>
+                        <li><strong>Session Cookie</strong>: Automatically set after web login</li>
+                        <li><strong>Bearer Token</strong>: Passed in Authorization header</li>
+                    </ul>
+                    
+                    <pre><code class="javascript">// JavaScript example
+const response = await fetch('/api/admin/domains', {
+    headers: {
+        'Authorization': 'YOUR_SESSION_TOKEN',
+        'Content-Type': 'application/json'
+    }
+});
+
+// cURL example
+curl -H "Authorization: YOUR_TOKEN" \
+     -H "Content-Type: application/json" \
+     http://localhost:8080/api/admin/domains</code></pre>
+                    
+                    <h3>Core Endpoints</h3>
+                    
+                    <h4>Blocklist Management</h4>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Endpoint</th>
+                                <th>Method</th>
+                                <th>Description</th>
+                                <th>Parameters</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>/api/admin/blocklist/domains</code></td>
+                                <td>GET</td>
+                                <td>List all blocked domains</td>
+                                <td><code>offset</code>, <code>limit</code>, <code>search</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/blocklist/custom-domains</code></td>
+                                <td>POST</td>
+                                <td>Add custom domain</td>
+                                <td><code>{"domain": "example.com"}</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/blocklist/custom-domains?domain=example.com</code></td>
+                                <td>DELETE</td>
+                                <td>Remove custom domain</td>
+                                <td><code>domain</code> (query param)</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/blocklist/sources</code></td>
+                                <td>GET</td>
+                                <td>List blocklist sources</td>
+                                <td><code>offset</code>, <code>limit</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/blocklist/reload</code></td>
+                                <td>POST</td>
+                                <td>Reload all blocklists</td>
+                                <td>None</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h4>Whitelist Management</h4>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Endpoint</th>
+                                <th>Method</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>/api/admin/whitelist/domains</code></td>
+                                <td>GET</td>
+                                <td>List whitelisted domains</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/whitelist/domains</code></td>
+                                <td>POST</td>
+                                <td>Add domain to whitelist</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/whitelist/domains?domain=example.com</code></td>
+                                <td>DELETE</td>
+                                <td>Remove domain from whitelist</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h4>Reports & Analytics</h4>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Endpoint</th>
+                                <th>Method</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>/api/admin/reports/history</code></td>
+                                <td>GET</td>
+                                <td>Query history with filters</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/reports/summary</code></td>
+                                <td>GET</td>
+                                <td>Dashboard statistics</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/reports/live</code></td>
+                                <td>GET</td>
+                                <td>Real-time query stream</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h4>System Management</h4>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Endpoint</th>
+                                <th>Method</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>/api/admin/system/status</code></td>
+                                <td>GET</td>
+                                <td>System health and metrics</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/system/messages</code></td>
+                                <td>GET</td>
+                                <td>System logs</td>
+                            </tr>
+                            <tr>
+                                <td><code>/api/admin/settings</code></td>
+                                <td>GET/PUT</td>
+                                <td>Get/update configuration</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>API Response Formats</h3>
+                    <p>All API responses follow a consistent format:</p>
+                    
+                    <h4>Success Response:</h4>
+                    <pre><code class="json">{
+    "status": "success",
+    "data": {
+        // Response data here
+    },
+    "metadata": {
+        "timestamp": "2024-01-15T10:30:00Z",
+        "request_id": "req_123456"
+    }
+}</code></pre>
+                    
+                    <h4>Paginated Response:</h4>
+                    <pre><code class="json">{
+    "status": "success",
+    "data": [
+        // Array of items
+    ],
+    "pagination": {
+        "offset": 0,
+        "limit": 100,
+        "total": 1500,
+        "has_more": true
+    }
+}</code></pre>
+                    
+                    <h4>Error Response:</h4>
+                    <pre><code class="json">{
+    "status": "error",
+    "error": {
+        "code": "UNAUTHORIZED",
+        "message": "Invalid authentication token",
+        "details": "Token has expired"
+    },
+    "metadata": {
+        "timestamp": "2024-01-15T10:30:00Z"
+    }
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Troubleshooting -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-wrench"></i> Troubleshooting</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Common Issues and Solutions</h3>
+                    
+                    <h4>1. DNS Queries Not Being Filtered</h4>
+                    <p><strong>Symptoms</strong>: Domains that should be blocked are still accessible.</p>
+                    <p><strong>Diagnosis Steps</strong>:</p>
+                    <ol>
+                        <li>Check if GoHole is running: <code>systemctl status gohole</code></li>
+                        <li>Verify DNS configuration on client devices</li>
+                        <li>Use "Check Access" tool to test specific domains</li>
+                        <li>Check System Events for error messages</li>
+                    </ol>
+                    <p><strong>Solutions</strong>:</p>
+                    <ul>
+                        <li>Flush DNS cache on clients: <code>ipconfig /flushdns</code> (Windows) or <code>sudo systemd-resolve --flush-caches</code> (Linux)</li>
+                        <li>Restart GoHole service: <code>sudo systemctl restart gohole</code></li>
+                        <li>Verify blocklist sources are loading correctly</li>
+                    </ul>
+                    
+                    <h4>2. High CPU or Memory Usage</h4>
+                    <p><strong>Symptoms</strong>: System becomes slow or unresponsive.</p>
+                    <p><strong>Diagnosis</strong>:</p>
+                    <ul>
+                        <li>Check System Status dashboard for metrics</li>
+                        <li>Review number of domains in blocklist (should be under 1 million for typical hardware)</li>
+                        <li>Check for DNS amplification attacks or excessive queries</li>
+                    </ul>
+                    <p><strong>Solutions</strong>:</p>
+                    <ul>
+                        <li>Reduce number of blocklist sources</li>
+                        <li>Enable query caching in settings</li>
+                        <li>Implement rate limiting for clients</li>
+                        <li>Upgrade server hardware if needed</li>
+                    </ul>
+                    
+                    <h4>3. Blocklist Update Failures</h4>
+                    <p><strong>Symptoms</strong>: External blocklists show as "Failed" or not updating.</p>
+                    <p><strong>Diagnosis</strong>:</p>
+                    <ul>
+                        <li>Check internet connectivity from GoHole server</li>
+                        <li>Verify blocklist URLs are still valid</li>
+                        <li>Check disk space availability</li>
+                    </ul>
+                    <p><strong>Solutions</strong>:</p>
+                    <ul>
+                        <li>Update blocklist source URLs</li>
+                        <li>Increase update timeout in settings</li>
+                        <li>Check firewall rules for outbound connections</li>
+                        <li>Manually trigger update: Click "Reload Blocklist"</li>
+                    </ul>
+                    
+                    <h4>4. Web Interface Issues</h4>
+                    <p><strong>Symptoms</strong>: Dashboard not loading or displaying errors.</p>
+                    <p><strong>Diagnosis</strong>:</p>
+                    <ul>
+                        <li>Check browser console for JavaScript errors</li>
+                        <li>Verify web server is running on correct port</li>
+                        <li>Check authentication session validity</li>
+                    </ul>
+                    <p><strong>Solutions</strong>:</p>
+                    <ul>
+                        <li>Clear browser cache and cookies</li>
+                        <li>Try different browser</li>
+                        <li>Restart GoHole service</li>
+                        <li>Check web interface logs</li>
+                    </ul>
+                    
+                    <h3>Debugging Tools</h3>
+                    
+                    <h4>Command Line Tools:</h4>
+                    <pre><code class="bash"># Test DNS resolution
+nslookup example.com localhost
+dig @localhost example.com
+
+# Check service status
+sudo journalctl -u gohole -f  # Follow logs
+sudo systemctl status gohole  # Service status
+
+# Check network connectivity
+netstat -tulpn | grep :53    # DNS port listening
+netstat -tulpn | grep :8080  # Web interface port</code></pre>
+                    
+                    <h4>Using System Events:</h4>
+                    <p>The System Events section provides detailed logs for:</p>
+                    <ul>
+                        <li>Startup and shutdown events</li>
+                        <li>Blocklist update attempts</li>
+                        <li>Authentication attempts</li>
+                        <li>Configuration changes</li>
+                        <li>Error conditions</li>
+                    </ul>
+                    
+                    <h3>Performance Tuning</h3>
+                    <table class="performance-table">
+                        <thead>
+                            <tr>
+                                <th>Scenario</th>
+                                <th>Recommended Settings</th>
+                                <th>Expected Improvement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Small Network (&lt;50 clients)</td>
+                                <td>Default settings</td>
+                                <td>Good performance</td>
+                            </tr>
+                            <tr>
+                                <td>Medium Network (50-500 clients)</td>
+                                <td>Increase cache TTL to 600s</td>
+                                <td>Reduced upstream queries</td>
+                            </tr>
+                            <tr>
+                                <td>Large Network (&gt;500 clients)</td>
+                                <td>Use multiple upstream servers, enable query logging</td>
+                                <td>Load distribution, better monitoring</td>
+                            </tr>
+                            <tr>
+                                <td>High security requirement</td>
+                                <td>Enable DNS-over-TLS, reduce cache TTL</td>
+                                <td>Enhanced privacy, fresher results</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>Getting Help</h3>
+                    <p>If you continue experiencing issues:</p>
+                    <ol>
+                        <li>Check the <a href="https://github.com/gohole/gohole/wiki" target="_blank">GitHub Wiki</a> for detailed guides</li>
+                        <li>Search existing <a href="https://github.com/gohole/gohole/issues" target="_blank">GitHub Issues</a></li>
+                        <li>Create a new issue with:
+                            <ul>
+                                <li>GoHole version</li>
+                                <li>Operating system and architecture</li>
+                                <li>Configuration file (sanitized)</li>
+                                <li>Relevant log entries</li>
+                                <li>Steps to reproduce</li>
+                            </ul>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Best Practices -->
+            <div class="docs-accordion-item">
+                <div class="docs-accordion-header">
+                    <span><i class="fas fa-star"></i> Best Practices</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="docs-accordion-body">
+                    <h3>Security Best Practices</h3>
+                    
+                    <h4>1. Authentication & Authorization</h4>
+                    <ul>
+                        <li>Use strong, unique passwords for admin accounts</li>
+                        <li>Implement multi-user access with appropriate permissions</li>
+                        <li>Regularly rotate session tokens in production</li>
+                        <li>Enable HTTPS for web interface access</li>
+                    </ul>
+                    
+                    <h4>2. Network Security</h4>
+                    <ul>
+                        <li>Run GoHole on a dedicated server or VM</li>
+                        <li>Use firewall rules to restrict access to necessary ports only</li>
+                        <li>Consider VLAN segmentation for DNS traffic</li>
+                        <li>Enable DNS-over-TLS for encrypted queries</li>
+                    </ul>
+                    
+                    <h4>3. Regular Updates</h4>
+                    <ul>
+                        <li>Keep GoHole updated to latest stable version</li>
+                        <li>Regularly review and update blocklist sources</li>
+                        <li>Monitor security advisories for dependencies</li>
+                    </ul>
+                    
+                    <h3>Performance Optimization</h3>
+                    
+                    <h4>1. Blocklist Management</h4>
+                    <ul>
+                        <li>Use curated blocklists rather than aggregating many sources</li>
+                        <li>Regularly prune unused or outdated blocklists</li>
+                        <li>Consider local caching of frequently accessed domains</li>
+                    </ul>
+                    
+                    <h4>2. Database Optimization</h4>
+                    <ul>
+                        <li>Schedule regular database maintenance</li>
+                        <li>Archive old query logs to separate storage</li>
+                        <li>Monitor database growth and plan capacity</li>
+                    </ul>
+                    
+                    <h4>3. Monitoring & Alerting</h4>
+                    <ul>
+                        <li>Set up monitoring for DNS query rates</li>
+                        <li>Create alerts for failed blocklist updates</li>
+                        <li>Monitor system resources (CPU, memory, disk)</li>
+                        <li>Track query patterns for anomaly detection</li>
+                    </ul>
+                    
+                    <h3>Maintenance Schedule</h3>
+                    <table class="maintenance-table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Frequency</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Backup Configuration</td>
+                                <td>Weekly</td>
+                                <td>Export settings and custom rules</td>
+                            </tr>
+                            <tr>
+                                <td>Review Blocklists</td>
+                                <td>Monthly</td>
+                                <td>Remove outdated sources, add new ones</td>
+                            </tr>
+                            <tr>
+                                <td>Audit Whitelist</td>
+                                <td>Quarterly</td>
+                                <td>Remove unnecessary whitelist entries</td>
+                            </tr>
+                            <tr>
+                                <td>Security Review</td>
+                                <td>Quarterly</td>
+                                <td>Review logs, update passwords, check access</td>
+                            </tr>
+                            <tr>
+                                <td>Performance Review</td>
+                                <td>Bi-annually</td>
+                                <td>Analyze query patterns, optimize settings</td>
+                            </tr>
+                            <tr>
+                                <td>Full System Audit</td>
+                                <td>Annually</td>
+                                <td>Complete system review and upgrade planning</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>Scaling Considerations</h3>
+                    
+                    <h4>For Growing Networks:</h4>
+                    <ol>
+                        <li>Start with single instance for &lt;1000 queries/minute</li>
+                        <li>Add load balancer for 1000-10,000 queries/minute</li>
+                        <li>Consider distributed deployment for &gt;10,000 queries/minute</li>
+                        <li>Implement geographic distribution for multi-site organizations</li>
+                    </ol>
+                    
+                    <h4>High Availability Setup:</h4>
+                    <pre><code class="yaml"># Example HA configuration
+primary_server: "gohole-01.example.com"
+secondary_server: "gohole-02.example.com"
+shared_database: "redis://redis-cluster.example.com:6379"
+health_check_interval: 30  # seconds
+failover_timeout: 60       # seconds</code></pre>
+                    
+                    <h3>Compliance Considerations</h3>
+                    <ul>
+                        <li><strong>Log Retention</strong>: Configure log retention based on regulatory requirements</li>
+                        <li><strong>Data Privacy</strong>: Consider anonymizing query logs in GDPR-regulated environments</li>
+                        <li><strong>Audit Trails</strong>: Ensure all configuration changes are logged</li>
+                        <li><strong>Access Controls</strong>: Implement role-based access control for compliance requirements</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+  </main>
+</div>
+
+<footer class="admin-footer">
+  <div class="footer-content">
+    <span>GoHole DNS Filter • v1.0 • <span id="update-time">--:--</span></span>
+    <span><i class="fas fa-heart" style="color: #e74c3c;"></i> Powered by Go</span>
+  </div>
+</footer>
+</div>
+
+<script src="gohole.js"></script>
+</body>
+</html>
